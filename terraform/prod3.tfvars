@@ -58,4 +58,6 @@ meshdb_fqdn = [
 internal_apps_fqdn = [
   "bao.mesh.nycmesh.net",
   "keycloak-admin.mesh.nycmesh.net",
+  "registry.mesh.nycmesh.net",
+  "oxidized.mesh.nycmesh.net",
 ]
