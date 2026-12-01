@@ -20,12 +20,6 @@ variable "k3s_token" {
   sensitive   = true
 }
 
-variable "k3s_client_id" {
-  type        = string
-  description = "client_id for the k3s cluster"
-  sensitive   = true
-}
-
 variable "DATADOG_API_KEY" {
   type        = string
   description = "datadog API key (optional, empty disables datadog)"
