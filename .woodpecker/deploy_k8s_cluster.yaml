@@ -1,13 +1,7 @@
 when:
-  - evaluate: 'TRIGGER_CLUSTER != "true"'
   - event: push
     branch: main
-  - event: push
-    branch: wdn/charts-and-ci
   - event: manual
-
-#  TF_VAR_env_name:
-#    - prod3
 
 matrix:
   ENV: [prod4]
