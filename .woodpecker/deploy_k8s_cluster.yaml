@@ -1,13 +1,12 @@
-when:
-  - event: push
-    branch: main
-  - event: manual
-
 matrix:
   ENV: [prod4]
 
 steps:
   - name: deploy k8s cluster
+    when:
+      - event: push
+        branch: main
+      - event: manual
     image: debian:trixie-slim
     environment:
       # Secrets
