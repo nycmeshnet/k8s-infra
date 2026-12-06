@@ -1,0 +1,13 @@
+when:
+  - event: push
+    branch: main
+  - event: manual
+
+matrix:
+  ENV: [prod3, prod4]
+
+steps:
+  - name: deploy_woodpecker
+    image: debian:trixie-slim
+    environment:
+      
