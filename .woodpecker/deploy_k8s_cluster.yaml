@@ -2,6 +2,7 @@ when:
   - event: push
     branch: main
   - event: manual
+    branch: main
 
 matrix:
   ENV: [prod4]
