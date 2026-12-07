@@ -2,12 +2,73 @@ when:
   - event: push
     branch: main
   - event: manual
+    branch: main
+  - event: push
+    branch: wdn/helm
 
 matrix:
   ENV: [prod3, prod4]
 
 steps:
-  - name: deploy_woodpecker
+  - name: deploy_woodpecker_prod4
+    when:
+      matrix:
+        ENV: prod4
     image: debian:trixie-slim
     environment:
-      
+      SECRETS_YAML:
+        from_secret: woodpecker-secrets-yaml-prod3
+
+      # To allow the agent to log into kube and deploy.
+      WOODPECKER_KEYCLOAK_CLIENT_ID:
+        from_secret: WOODPECKER_KEYCLOAK_CLIENT_ID
+      WOODPECKER_KEYCLOAK_CLIENT_SECRET:
+        from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
+
+      KUBECONFIG_PROD3:
+        from_secret: KUBECONFIG_PROD3
+    commands:
+      # Install kubectl (https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
+      - sudo apt-get update
+      - sudo apt-get install -y ca-certificates curl gnupg wget unzip
+      - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+      - sudo chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg # allow unprivileged APT programs to read this keyring
+      - echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+      - sudo chmod 644 /etc/apt/sources.list.d/kubernetes.list
+      - sudo apt-get update
+      - sudo apt-get install -y kubectl
+
+      # Setup kubeconfig
+      - mkdir -p ~/.kube
+      - printf '%s' "$KUBECONFIG_PROD3" > ~/.kube/config
+
+      # Install kubelogin
+      - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip
+      - unzip kubelogin_linux_amd64.zip
+      - sudo cp kubelogin /usr/local/bin/kubectl-oidc_login
+      - |
+        kubectl oidc-login setup \
+          --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
+          --oidc-client-id=prod3-k3s-sso-login \
+          --oidc-pkce-method=auto \
+          --oidc-extra-scope=email \
+          --oidc-extra-scope=profile \
+          --oidc-extra-scope=groups \
+          --grant-type=client-credentials \
+          --oidc-auth-request-extra-params=client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}
+
+      - cd helm
+      # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
+      # If I get the token, I ought to be able to save that somewhere kubelogin
+      # can use it, and we should be good to go.
+      # https://skycloak.io/blog/keycloak-machine-to-machine-authentication/
+
+      #- |
+      #  export KEYCLOAK_SESSION_TOKEN=$(curl -X POST 'https://keycloak.nycmesh.net/realms/nycmesh/protocol/openid-connect/token' \
+      #    -H 'Content-Type: application/x-www-form-urlencoded' \
+      #    -d "grant_type=client_credentials" \
+      #    -d "client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID}" \
+      #    -d "client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" | jq .access_token)
+      - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
+      #- helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml
+      - helm --namespace woodpecker template woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml

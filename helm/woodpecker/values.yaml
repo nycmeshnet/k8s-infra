@@ -101,7 +101,7 @@ server:
   # GitHub OAuth credentials should be stored in a Kubernetes secret (recommended)
   env:
     WOODPECKER_ADMIN: "willnilges"
-    WOODPECKER_HOST: "https://woodpecker.nycmesh.net"
+    #WOODPECKER_HOST: "https://woodpecker.nycmesh.net"
     WOODPECKER_GITHUB: "true"
     WOODPECKER_GITHUB_URL: "https://github.com"
     WOODPECKER_REPO_OWNERS: "nycmeshnet"
