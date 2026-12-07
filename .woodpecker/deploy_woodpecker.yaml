@@ -5,6 +5,8 @@ when:
     branch: main
   - event: push
     branch: wdn/helm
+  - event: manual
+    branch: wdn/helm
 
 matrix:
   ENV: [prod3, prod4]
