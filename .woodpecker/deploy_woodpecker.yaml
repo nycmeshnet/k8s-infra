@@ -22,8 +22,6 @@ steps:
         from_secret: woodpecker-secrets-yaml-prod3
 
       # To allow the agent to log into kube and deploy.
-      WOODPECKER_KEYCLOAK_CLIENT_ID:
-        from_secret: WOODPECKER_KEYCLOAK_CLIENT_ID
       WOODPECKER_KEYCLOAK_CLIENT_SECRET:
         from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
 
@@ -63,7 +61,7 @@ steps:
           --oidc-extra-scope=profile \
           --oidc-extra-scope=groups \
           --grant-type=client-credentials \
-          --oidc-auth-request-extra-params="client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}"
+          --oidc-auth-request-extra-params="client_id=woodpecker-${ENV},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}"
 
       - cd helm
       # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
