@@ -57,7 +57,7 @@ steps:
       - |
         kubectl oidc-login setup \
           --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
-          --oidc-client-id=prod3-k3s-sso-login \
+          --oidc-client-id=prod4-k3s-sso-login \
           --oidc-pkce-method=auto \
           --oidc-extra-scope=email \
           --oidc-extra-scope=profile \
