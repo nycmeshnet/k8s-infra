@@ -30,7 +30,6 @@ steps:
       PROD4_CLUSTER_CA_DATA:
         from_secret: PROD4_CLUSTER_CA_DATA
     commands:
-      - if [ -z ${$${PROD4_MGR_IP}+x} ]; then exit 1; else echo "var is set to '$var'"; fi
       # Install kubectl (https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
       - apt-get update
       - apt-get install -y ca-certificates curl gnupg wget unzip
@@ -43,9 +42,7 @@ steps:
 
       # Setup kubeconfig
       - mkdir -p ~/.kube
-      #- printf '%s' "$KUBECONFIG_PROD3" > ~/.kube/config
-      # TODO: Set up cafile
-      - printf '%s' "${PROD4_CLUSTER_CA_DATA}" > cafile
+      - printf '%s' ${PROD4_CLUSTER_CA_DATA} > cafile
       - kubectl config set-cluster default --server=https://${PROD4_MGR_IP}:6443 --certificate-authority=cafile
 
       # Install kubelogin
@@ -62,7 +59,7 @@ steps:
           --oidc-extra-scope=profile \
           --oidc-extra-scope=groups \
           --grant-type=client-credentials \
-          --oidc-auth-request-extra-params="client_id=woodpecker-${ENV},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}"
+          --oidc-auth-request-extra-params=client_id=woodpecker-${ENV},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}
 
       - cd helm
       # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
