@@ -30,6 +30,7 @@ steps:
       PROD4_CLUSTER_CA_DATA:
         from_secret: PROD4_CLUSTER_CA_DATA
     commands:
+      - if [ -z ${$${PROD4_MGR_IP}+x} ]; then exit 1; else echo "var is set to '$var'"; fi
       # Install kubectl (https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
       - apt-get update
       - apt-get install -y ca-certificates curl gnupg wget unzip
@@ -45,7 +46,7 @@ steps:
       #- printf '%s' "$KUBECONFIG_PROD3" > ~/.kube/config
       # TODO: Set up cafile
       - printf '%s' "${PROD4_CLUSTER_CA_DATA}" > cafile
-      - kubectl config set-cluster default --server=https://${PROD4_MGR_IP} --certificate-authority=cafile
+      - kubectl config set-cluster default --server=https://${PROD4_MGR_IP}:6443 --certificate-authority=cafile
 
       # Install kubelogin
       - mkdir kubelogin_linux_amd64 # mkdir to not clobber and fail the pipeline
