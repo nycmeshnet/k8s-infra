@@ -27,27 +27,32 @@ steps:
       WOODPECKER_KEYCLOAK_CLIENT_SECRET:
         from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
 
-      KUBECONFIG_PROD3:
-        from_secret: KUBECONFIG_PROD3
+      PROD4_MGR_IP:
+        from_secret: PROD4_MGR_IP
+      PROD4_CLUSTER_CA_DATA:
+        from_secret: PROD4_CLUSTER_CA_DATA
     commands:
       # Install kubectl (https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
-      - sudo apt-get update
-      - sudo apt-get install -y ca-certificates curl gnupg wget unzip
-      - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-      - sudo chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg # allow unprivileged APT programs to read this keyring
-      - echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
-      - sudo chmod 644 /etc/apt/sources.list.d/kubernetes.list
-      - sudo apt-get update
-      - sudo apt-get install -y kubectl
+      - apt-get update
+      - apt-get install -y ca-certificates curl gnupg wget unzip
+      - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+      - chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg # allow unprivileged APT programs to read this keyring
+      - echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | tee /etc/apt/sources.list.d/kubernetes.list
+      - chmod 644 /etc/apt/sources.list.d/kubernetes.list
+      - apt-get update
+      - apt-get install -y kubectl
 
       # Setup kubeconfig
       - mkdir -p ~/.kube
-      - printf '%s' "$KUBECONFIG_PROD3" > ~/.kube/config
+      #- printf '%s' "$KUBECONFIG_PROD3" > ~/.kube/config
+      # TODO: Set up cafile
+      - printf '%s' "${PROD4_CLUSTER_CA_DATA}" > cafile
+      - kubectl config set-cluster default --server=https://${PROD4_MGR_IP} --certificate-authority=cafile
 
       # Install kubelogin
       - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip
       - unzip kubelogin_linux_amd64.zip
-      - sudo cp kubelogin /usr/local/bin/kubectl-oidc_login
+      - cp kubelogin /usr/local/bin/kubectl-oidc_login
       - |
         kubectl oidc-login setup \
           --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
@@ -57,7 +62,7 @@ steps:
           --oidc-extra-scope=profile \
           --oidc-extra-scope=groups \
           --grant-type=client-credentials \
-          --oidc-auth-request-extra-params=client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}
+          --oidc-auth-request-extra-params="client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}"
 
       - cd helm
       # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
