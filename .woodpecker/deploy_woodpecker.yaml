@@ -50,9 +50,10 @@ steps:
       - kubectl config set-cluster default --server=https://${PROD4_MGR_IP} --certificate-authority=cafile
 
       # Install kubelogin
-      - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip
-      - unzip kubelogin_linux_amd64.zip
-      - cp kubelogin /usr/local/bin/kubectl-oidc_login
+      - mkdir kubelogin_linux_amd64 # mkdir to not clobber and fail the pipeline
+      - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip -P kubelogin_linux_amd64
+      - unzip kubelogin_linux_amd64/kubelogin_linux_amd64.zip -d kubelogin_linux_amd64
+      - cp kubelogin_linux_amd64/kubelogin /usr/local/bin/kubectl-oidc_login
       - |
         kubectl oidc-login setup \
           --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
