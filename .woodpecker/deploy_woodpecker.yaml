@@ -63,9 +63,6 @@ steps:
           --oidc-client-id=woodpecker-prod3 \
           --oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
           --oidc-pkce-method=auto \
-          --oidc-extra-scope=email \
-          --oidc-extra-scope=profile \
-          --oidc-extra-scope=groups \
           --grant-type=client-credentials
 
       - cd helm
