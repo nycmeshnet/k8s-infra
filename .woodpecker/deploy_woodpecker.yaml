@@ -40,6 +40,9 @@ steps:
       - apt-get update
       - apt-get install -y kubectl
 
+      # Install helm
+      - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+
       # Setup kubeconfig
       - mkdir -p ~/.kube
       # NOTE: the doubled dollar sign stops Woodpecker's env substitution (which
