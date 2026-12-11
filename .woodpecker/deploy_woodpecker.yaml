@@ -42,8 +42,8 @@ steps:
 
       # Setup kubeconfig
       - mkdir -p ~/.kube
-      # NOTE: $$ escapes Woodpecker's pre-parse ${...} interpolation so the shell
-      # actually sees the variable (only matrix/metadata vars are interpolated here).
+      # NOTE: the doubled dollar sign stops Woodpecker's env substitution (which
+      # only knows CI/matrix vars) from swallowing the variable before the shell runs it.
       - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" > cafile
       - kubectl config set-cluster default --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=cafile
 
