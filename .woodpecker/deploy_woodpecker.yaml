@@ -42,8 +42,10 @@ steps:
 
       # Setup kubeconfig
       - mkdir -p ~/.kube
-      - printf '%s' ${PROD4_CLUSTER_CA_DATA} > cafile
-      - kubectl config set-cluster default --server=https://${PROD4_MGR_IP}:6443 --certificate-authority=cafile
+      # NOTE: $$ escapes Woodpecker's pre-parse ${...} interpolation so the shell
+      # actually sees the variable (only matrix/metadata vars are interpolated here).
+      - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" > cafile
+      - kubectl config set-cluster default --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=cafile
 
       # Install kubelogin
       - mkdir kubelogin_linux_amd64 # mkdir to not clobber and fail the pipeline
@@ -59,7 +61,7 @@ steps:
           --oidc-extra-scope=profile \
           --oidc-extra-scope=groups \
           --grant-type=client-credentials \
-          --oidc-auth-request-extra-params=client_id=woodpecker-${ENV},client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}
+          --oidc-auth-request-extra-params="client_id=woodpecker-${ENV},client_secret=$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}"
 
       - cd helm
       # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
