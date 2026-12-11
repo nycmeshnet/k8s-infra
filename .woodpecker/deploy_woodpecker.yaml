@@ -60,7 +60,7 @@ steps:
       - |
         kubectl oidc-login setup \
           --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
-          --oidc-client-id=woodpecker-${ENV} \
+          --oidc-client-id=woodpecker-prod3 \
           --oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
           --oidc-pkce-method=auto \
           --oidc-extra-scope=email \
