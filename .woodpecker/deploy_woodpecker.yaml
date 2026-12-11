@@ -47,6 +47,11 @@ steps:
       - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" > cafile
       - kubectl config set-cluster default --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=cafile
 
+      # Secret availability check (prints byte counts only, never the values).
+      - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" | wc -c
+      - printf '%s' "$${PROD4_MGR_IP}" | wc -c
+      - printf '%s' "$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" | wc -c
+
       # Install kubelogin
       - mkdir kubelogin_linux_amd64 # mkdir to not clobber and fail the pipeline
       - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip -P kubelogin_linux_amd64
@@ -55,13 +60,13 @@ steps:
       - |
         kubectl oidc-login setup \
           --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
-          --oidc-client-id=prod4-k3s-sso-login \
+          --oidc-client-id=woodpecker-${ENV} \
+          --oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
           --oidc-pkce-method=auto \
           --oidc-extra-scope=email \
           --oidc-extra-scope=profile \
           --oidc-extra-scope=groups \
-          --grant-type=client-credentials \
-          --oidc-auth-request-extra-params="client_id=woodpecker-${ENV},client_secret=$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}"
+          --grant-type=client-credentials
 
       - cd helm
       # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
