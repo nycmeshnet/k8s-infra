@@ -18,6 +18,7 @@ steps:
         ENV: prod4
     image: debian:trixie-slim
     environment:
+      # Secrets file that contains GitHub authentication. See secrets in helm.
       SECRETS_YAML:
         from_secret: woodpecker-secrets-yaml-prod3
 
@@ -48,7 +49,7 @@ steps:
       # NOTE: the doubled dollar sign stops Woodpecker's env substitution (which
       # only knows CI/matrix vars) from swallowing the variable before the shell runs it.
       - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" > cafile
-      - kubectl config set-cluster default --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=cafile
+      - kubectl config set-cluster ${ENV} --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=cafile
 
       # Secret availability check (prints byte counts only, never the values).
       - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" | wc -c
@@ -60,13 +61,19 @@ steps:
       - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip -P kubelogin_linux_amd64
       - unzip kubelogin_linux_amd64/kubelogin_linux_amd64.zip -d kubelogin_linux_amd64
       - cp kubelogin_linux_amd64/kubelogin /usr/local/bin/kubectl-oidc_login
+
+      #--oidc-client-id=woodpecker-prod3 \
+      #--oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
       - |
         kubectl oidc-login setup \
           --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
-          --oidc-client-id=woodpecker-prod3 \
-          --oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
+          --oidc-client-id=${ENV}-k3s-sso-login \
           --oidc-pkce-method=auto \
-          --grant-type=client-credentials
+          --grant-type=client-credentials \
+          --oidc-auth-request-extra-params=client_id=woodpecker-prod3
+          --oidc-auth-request-extra-params=client_secret=$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}
+
+      - kubectl config set-context prod4 --cluster prod4 --user oidc
 
       - cd helm
       # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
@@ -81,7 +88,6 @@ steps:
       #    -d "client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID}" \
       #    -d "client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" | jq .access_token)
       - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
-      #- helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml
       - kubectl auth whoami
       - kubectl get node
-      - helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml
+      #- helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml
