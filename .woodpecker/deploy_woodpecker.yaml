@@ -47,8 +47,21 @@ steps:
       - mkdir -p ~/.kube
       # NOTE: the doubled dollar sign stops Woodpecker's env substitution (which
       # only knows CI/matrix vars) from swallowing the variable before the shell runs it.
-      - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" > cafile
-      - kubectl config set-cluster default --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=cafile
+      # --certificate-authority needs PEM; kubeconfig's certificate-authority-data is
+      # base64. Normalise whatever the secret holds into PEM before handing it to kubectl,
+      # otherwise kubectl fails with "unable to load root certificates: unable to parse
+      # bytes as PEM block".
+      - |
+        printf '%s' "$${PROD4_CLUSTER_CA_DATA}" > cafile.raw
+        if head -c 32 cafile.raw | grep -q 'BEGIN CERTIFICATE'; then
+          echo "CA secret is PEM (unescaping literal backslash-n just in case)"
+          sed 's/\\n/\n/g' cafile.raw > /etc/k3s-ca.pem
+        else
+          echo "CA secret is base64, decoding"
+          base64 -d cafile.raw > /etc/k3s-ca.pem
+        fi
+        head -c 24 /etc/k3s-ca.pem; echo ' <- start of parsed CA'
+        kubectl config set-cluster default --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=/etc/k3s-ca.pem
 
       # Secret availability check (prints byte counts only, never the values).
       - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" | wc -c
