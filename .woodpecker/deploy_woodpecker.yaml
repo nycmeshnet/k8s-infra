@@ -60,28 +60,31 @@ steps:
       - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip -P kubelogin_linux_amd64
       - unzip kubelogin_linux_amd64/kubelogin_linux_amd64.zip -d kubelogin_linux_amd64
       - cp kubelogin_linux_amd64/kubelogin /usr/local/bin/kubectl-oidc_login
+
+      # Machine-to-machine login as the Keycloak service account for the
+      # woodpecker-prod3 client (client_credentials grant, no browser).
+      # That client has an "Audience" protocol mapper adding the cluster's
+      # audience, so the API server accepts the token. kubelogin is then called
+      # by kubectl/helm on every request; the token is only good for 300s and
+      # there is no refresh token for this grant, so it is re-minted as needed.
       - |
-        kubectl oidc-login setup \
-          --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
-          --oidc-client-id=woodpecker-prod3 \
-          --oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
-          --oidc-pkce-method=auto \
-          --grant-type=client-credentials
+        kubectl config set-credentials oidc \
+          --exec-interactive-mode=Never \
+          --exec-api-version=client.authentication.k8s.io/v1 \
+          --exec-command=kubectl \
+          --exec-arg=oidc-login \
+          --exec-arg=get-token \
+          --exec-arg=--oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
+          --exec-arg=--oidc-client-id=woodpecker-prod3 \
+          --exec-arg=--oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
+          --exec-arg=--grant-type=client-credentials
+        kubectl config set-context default --cluster=default --user=oidc
+        kubectl config use-context default
 
-      - cd helm
-      # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
-      # If I get the token, I ought to be able to save that somewhere kubelogin
-      # can use it, and we should be good to go.
-      # https://skycloak.io/blog/keycloak-machine-to-machine-authentication/
-
-      #- |
-      #  export KEYCLOAK_SESSION_TOKEN=$(curl -X POST 'https://keycloak.nycmesh.net/realms/nycmesh/protocol/openid-connect/token' \
-      #    -H 'Content-Type: application/x-www-form-urlencoded' \
-      #    -d "grant_type=client_credentials" \
-      #    -d "client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID}" \
-      #    -d "client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" | jq .access_token)
-      - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
-      #- helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml
+      # Smoke test: who am I, and can I reach the API?
       - kubectl auth whoami
       - kubectl get node
+
+      - cd helm
+      - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
       - helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml
