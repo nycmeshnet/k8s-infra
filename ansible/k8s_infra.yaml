@@ -12,7 +12,13 @@
     k3s_version: v1.37.1+k3s1
     api_endpoint: "{{ K3S_API_ENDPOINT }}"
     token: "{{ K3S_TOKEN }}"
-    extra_server_args: ""
+    extra_server_args: >-
+      --kube-apiserver-arg "oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh"
+      --kube-apiserver-arg "oidc-client-id={{ K3S_CLIENT_ID }}"
+      --kube-apiserver-arg "oidc-username-claim=preferred_username"
+      --kube-apiserver-arg "oidc-groups-claim=groups"
+      --kube-apiserver-arg "oidc-username-prefix=oidc:"
+      --kube-apiserver-arg "oidc-groups-prefix=oidc:"
     extra_agent_args: ""
     server_group: "mgrs"
 

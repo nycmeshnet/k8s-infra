@@ -1,0 +1,93 @@
+when:
+  - event: push
+    branch: main
+  - event: manual
+    branch: main
+  - event: push
+    branch: wdn/helm
+  - event: manual
+    branch: wdn/helm
+
+matrix:
+  ENV: [prod3, prod4]
+
+steps:
+  - name: deploy_woodpecker_prod4
+    when:
+      matrix:
+        ENV: prod4
+    image: debian:trixie-slim
+    environment:
+      # Secrets file that contains GitHub authentication. See secrets in helm.
+      SECRETS_YAML:
+        from_secret: woodpecker-secrets-yaml-prod3
+
+      # To allow the agent to log into kube and deploy.
+      WOODPECKER_KEYCLOAK_CLIENT_SECRET:
+        from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
+
+      PROD4_MGR_IP:
+        from_secret: PROD4_MGR_IP
+      PROD4_CLUSTER_CA_DATA:
+        from_secret: PROD4_CLUSTER_CA_DATA
+    commands:
+      # Install kubectl (https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
+      - apt-get update
+      - apt-get install -y ca-certificates curl gnupg wget unzip
+      - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+      - chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg # allow unprivileged APT programs to read this keyring
+      - echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | tee /etc/apt/sources.list.d/kubernetes.list
+      - chmod 644 /etc/apt/sources.list.d/kubernetes.list
+      - apt-get update
+      - apt-get install -y kubectl
+
+      # Install helm
+      - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+
+      # Setup kubeconfig
+      - mkdir -p ~/.kube
+      # NOTE: the doubled dollar sign stops Woodpecker's env substitution (which
+      # only knows CI/matrix vars) from swallowing the variable before the shell runs it.
+      - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" > cafile
+      - kubectl config set-cluster ${ENV} --server=https://$${PROD4_MGR_IP}:6443 --certificate-authority=cafile
+
+      # Secret availability check (prints byte counts only, never the values).
+      - printf '%s' "$${PROD4_CLUSTER_CA_DATA}" | wc -c
+      - printf '%s' "$${PROD4_MGR_IP}" | wc -c
+      - printf '%s' "$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" | wc -c
+
+      # Install kubelogin
+      - mkdir kubelogin_linux_amd64 # mkdir to not clobber and fail the pipeline
+      - wget https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip -P kubelogin_linux_amd64
+      - unzip kubelogin_linux_amd64/kubelogin_linux_amd64.zip -d kubelogin_linux_amd64
+      - cp kubelogin_linux_amd64/kubelogin /usr/local/bin/kubectl-oidc_login
+
+      #--oidc-client-id=woodpecker-prod3 \
+      #--oidc-client-secret="$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" \
+      - |
+        kubectl oidc-login setup \
+          --oidc-issuer-url=https://keycloak.nycmesh.net/realms/nycmesh \
+          --oidc-client-id=${ENV}-k3s-sso-login \
+          --oidc-pkce-method=auto \
+          --grant-type=client-credentials \
+          --oidc-auth-request-extra-params=client_id=woodpecker-prod3
+          --oidc-auth-request-extra-params=client_secret=$${WOODPECKER_KEYCLOAK_CLIENT_SECRET}
+
+      - kubectl config set-context prod4 --cluster prod4 --user oidc
+
+      - cd helm
+      # TODO: Put kubeconfig into secrets, do headless(?) kubelogin, profit
+      # If I get the token, I ought to be able to save that somewhere kubelogin
+      # can use it, and we should be good to go.
+      # https://skycloak.io/blog/keycloak-machine-to-machine-authentication/
+
+      #- |
+      #  export KEYCLOAK_SESSION_TOKEN=$(curl -X POST 'https://keycloak.nycmesh.net/realms/nycmesh/protocol/openid-connect/token' \
+      #    -H 'Content-Type: application/x-www-form-urlencoded' \
+      #    -d "grant_type=client_credentials" \
+      #    -d "client_id=${WOODPECKER_KEYCLOAK_CLIENT_ID}" \
+      #    -d "client_secret=${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" | jq .access_token)
+      - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
+      - kubectl auth whoami
+      - kubectl get node
+      #- helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml
