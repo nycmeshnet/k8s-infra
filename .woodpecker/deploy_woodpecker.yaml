@@ -25,9 +25,9 @@ steps:
       WOODPECKER_KEYCLOAK_CLIENT_SECRET:
         from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
 
-      PROD4_MGR_IP:
+      KUBE_MGR_IP:
         from_secret: PROD4_MGR_IP
-      PROD4_CLUSTER_CA_DATA:
+      KUBE_CLUSTER_CA_DATA:
         from_secret: PROD4_CLUSTER_CA_DATA
     commands:
       # Install helm, kubectl, kubelogin-oidc, and configure kube auth

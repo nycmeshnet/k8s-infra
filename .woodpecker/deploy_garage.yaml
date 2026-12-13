@@ -1,0 +1,32 @@
+when:
+  - event: push
+    branch: main
+  #- event: manual
+  #  branch: main
+  #- event: push
+  #  branch: wdn/helm
+  #- event: manual
+  #  branch: wdn/helm
+
+matrix:
+  ENV: [prod3]
+
+steps:
+  - name: deploy_woodpecker
+    image: debian:trixie-slim
+    environment:
+      # To allow the agent to log into kube and deploy.
+      WOODPECKER_KEYCLOAK_CLIENT_SECRET:
+        from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
+
+      KUBE_MGR_IP:
+        from_secret: PROD3_MGR_IP
+      KUBE_CLUSTER_CA_DATA:
+        from_secret: PROD3_CLUSTER_CA_DATA
+    commands:
+      # Install helm, kubectl, kubelogin-oidc, and configure kube auth
+      - bash scripts/woodpecker_configure_kubectl_install_helm.sh
+
+      - cd helm
+      - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
+      - helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml

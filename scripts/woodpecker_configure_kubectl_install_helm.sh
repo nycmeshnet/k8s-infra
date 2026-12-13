@@ -23,7 +23,7 @@ mkdir -p ~/.kube
 # base64. Normalise whatever the secret holds into PEM before handing it to kubectl,
 # otherwise kubectl fails with "unable to load root certificates: unable to parse
 # bytes as PEM block".
-printf '%s' "${PROD4_CLUSTER_CA_DATA}" > cafile.raw
+printf '%s' "${KUBE_CLUSTER_CA_DATA}" > cafile.raw
 if head -c 32 cafile.raw | grep -q 'BEGIN CERTIFICATE'; then
   echo "CA secret is PEM (unescaping literal backslash-n just in case)"
   sed 's/\\n/\n/g' cafile.raw > /etc/k3s-ca.pem
@@ -32,11 +32,11 @@ else
   base64 -d cafile.raw > /etc/k3s-ca.pem
 fi
 head -c 24 /etc/k3s-ca.pem; echo ' <- start of parsed CA'
-kubectl config set-cluster default --server=https://${PROD4_MGR_IP}:6443 --certificate-authority=/etc/k3s-ca.pem
+kubectl config set-cluster default --server=https://${KUBE_MGR_IP}:6443 --certificate-authority=/etc/k3s-ca.pem
 
 # Secret availability check (prints byte counts only, never the values).
-printf '%s' "${PROD4_CLUSTER_CA_DATA}" | wc -c
-printf '%s' "${PROD4_MGR_IP}" | wc -c
+printf '%s' "${KUBE_CLUSTER_CA_DATA}" | wc -c
+printf '%s' "${KUBE_MGR_IP}" | wc -c
 printf '%s' "${WOODPECKER_KEYCLOAK_CLIENT_SECRET}" | wc -c
 
 # Install kubelogin
