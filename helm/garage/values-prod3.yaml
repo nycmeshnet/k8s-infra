@@ -1,0 +1,15 @@
+# Non-secret, per-cluster values for the garage chart.
+# Secrets come from OpenBao: kv/<cluster>/garage
+# (bootstrap with scripts/openbao_bootstrap_garage.sh)
+
+ingress:
+  enabled: true
+  targetService: garage
+  className: "traefik"
+  annotations: {}
+  hosts:
+    - host: img.nycmesh.net
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []

@@ -1,20 +1,48 @@
 # Deploying on Kube
 
-## Generating Secrets
+## Secrets
 
-Generate these secrets and put them in `secrets.yaml`
+Garage's secrets live in OpenBao (`bao.mesh.nycmesh.net`), not in git and not in
+Kubernetes Secrets. The OpenBao agent injector already running in the cluster
+(`openbao/openbao-agent-injector`) renders `garage.toml` into an ephemeral
+volume for each pod and mounts it at `/etc/garage.toml`.
 
-```
-rpc_secret = "$(openssl rand -hex 32)"
-admin_token = "$(openssl rand -base64 32)"
-metrics_token = "$(openssl rand -base64 32)"
-```
-
-## Prod1
+One-time bootstrap (needs an OpenBao token that can write secrets/policies/auth):
 
 ```
-helm --kubeconfig ~/.kube/config-prod1 --namespace garage upgrade --install garage -f garage/secrets.yaml garage
+BAO_ADDR=https://bao.mesh.nycmesh.net BAO_TOKEN=<token> \
+  ../../scripts/openbao_bootstrap_garage.sh prod3
 ```
+
+That creates `kv/prod3/garage` (`rpc_secret`, `admin_token`, `metrics_token`),
+a `prod3-garage` policy, enables/sets `auth/kubernetes`, and creates an
+`auth/kubernetes/role/prod3-garage` role bound to the `garage` service account in
+the `garage` namespace. OpenBao's admin-side OIDC mapping is bootstrapped by
+`scripts/openbao_bootstrap_oidc.sh` (Keycloak group `openbao-admin` == root).
+
+Deploy (no secret files needed):
+
+```
+helm --namespace garage upgrade --install garage -f garage/values-prod3.yaml garage
+```
+
+Verify injection worked:
+
+```
+kubectl -n garage exec garage-0 -- sh -c 'cat /etc/garage.toml'
+kubectl -n garage get pod garage-0 -o jsonpath='{.spec.containers[*].name}'
+```
+
+Notes:
+
+- `helm install` fails closed if OpenBao is unreachable or the role/policy is
+  wrong: the agent init container errors and the garage container never starts.
+  Injection errors are reported on the pod / replicaset (`kubectl describe`).
+- The sidecar re-renders the file periodically, but garage only reads its config
+  at startup. After changing a secret, restart the pod:
+  `kubectl -n garage rollout restart statefulset/garage`.
+- Rotating `rpc_secret` invalidates existing garage credentials — do it
+  deliberately.
 
 ### Garage/longhorn troubleshooting
 

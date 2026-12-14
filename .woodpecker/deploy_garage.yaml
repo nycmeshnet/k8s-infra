@@ -1,18 +1,18 @@
 when:
   - event: push
     branch: main
-  #- event: manual
-  #  branch: main
-  #- event: push
-  #  branch: wdn/helm
-  #- event: manual
-  #  branch: wdn/helm
+  - event: manual
+    branch: main
+  - event: push
+    branch: wdn/helm
+  - event: manual
+    branch: wdn/helm
 
 matrix:
   ENV: [prod3]
 
 steps:
-  - name: deploy_woodpecker
+  - name: deploy_garage
     image: debian:trixie-slim
     environment:
       # To allow the agent to log into kube and deploy.
@@ -27,6 +27,8 @@ steps:
       # Install helm, kubectl, kubelogin-oidc, and configure kube auth
       - bash scripts/woodpecker_configure_kubectl_install_helm.sh
 
+      # Garage's secrets come from OpenBao (see scripts/openbao_bootstrap_garage.sh),
+      # so there is nothing secret to pass here.
       - cd helm
-      - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
-      - helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml
+      - helm --namespace garage upgrade --install garage -f garage/values-${ENV}.yaml garage
+
