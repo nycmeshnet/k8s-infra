@@ -40,11 +40,15 @@ openbao:
       {{- end }}
 
 # garage's CLI flags (all also readable as env vars) that point at the files the
-# agent renders. See `garage --help` for the full set.
+# agent renders. See `garage --help` for the full set. Must be a list, not a map,
+# or Kubernetes rejects the env field.
 garageSecretEnv:
-  GARAGE_RPC_SECRET_FILE: /vault/secrets/rpc_secret
-  GARAGE_ADMIN_TOKEN_FILE: /vault/secrets/admin_token
-  GARAGE_METRICS_TOKEN_FILE: /vault/secrets/metrics_token
+  - name: GARAGE_RPC_SECRET_FILE
+    value: /vault/secrets/rpc_secret
+  - name: GARAGE_ADMIN_TOKEN_FILE
+    value: /vault/secrets/admin_token
+  - name: GARAGE_METRICS_TOKEN_FILE
+    value: /vault/secrets/metrics_token
 
 image:
   repository: dxflrs/garage
