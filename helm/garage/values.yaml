@@ -10,9 +10,10 @@ garage:
       pvc_size: "60Gi"
       mount_path: /var/lib/garage/data
 
-# Secrets are stored in OpenBao (bao.mesh.nycmesh.net) and rendered into
-# /etc/garage.toml by the OpenBao agent sidecar injected into the pod.
-# Nothing secret is ever in git, in CI, or in a Kubernetes Secret.
+# Secrets are stored in OpenBao (bao.mesh.nycmesh.net). The agent injector
+# already running in the cluster renders each secret into an ephemeral volume at
+# /vault/secrets/<name> before garage starts, and garage reads them through its
+# *_FILE flags. Nothing secret is ever in git, in CI, or in a Kubernetes Secret.
 # Bootstrap the KV/policy/role with scripts/openbao_bootstrap_garage.sh.
 openbao:
   enabled: true
@@ -20,44 +21,30 @@ openbao:
   role: prod3-garage
   # KV v2 path the agent reads. OpenBao's kv2 API path is <mount>/data/<path>.
   secretPath: kv/data/prod3/garage
-  # Name of the emptyDir volume the injector adds to the pod. The deployed
-  # injector is hashicorp/vault-k8s, which uses "vault-secrets"; the
-  # openbao/openbao-k8s injector uses "openbao-secrets".
-  secretVolumeName: vault-secrets
-  # Filename the rendered config gets written to inside the injected volume.
-  configFile: garage.toml
-  # Consul-template rendered by the agent init container before garage starts.
-  # Everything except the three secret values is plain config.
-  configTemplate: |
-    {{- with secret "kv/data/prod3/garage" -}}
-    metadata_dir = "/var/lib/garage/meta"
-    data_dir = "/var/lib/garage/data"
-    db_engine = "sqlite"
+  # The injector mounts its shared emptyDir here in every container.
+  secretVolumePath: /vault/secrets
+  # name -> consul-template rendering the raw value to a file of that name.
+  # Values are not processed by Helm, so these {{ }} blocks are safe.
+  secrets:
+    rpc_secret: |
+      {{- with secret "kv/data/prod3/garage" -}}
+      {{ .Data.data.rpc_secret }}
+      {{- end }}
+    admin_token: |
+      {{- with secret "kv/data/prod3/garage" -}}
+      {{ .Data.data.admin_token }}
+      {{- end }}
+    metrics_token: |
+      {{- with secret "kv/data/prod3/garage" -}}
+      {{ .Data.data.metrics_token }}
+      {{- end }}
 
-    replication_factor = 1
-
-    rpc_bind_addr = "[::]:3901"
-    rpc_public_addr = "127.0.0.1:3901"
-    rpc_secret = "{{ .Data.data.rpc_secret }}"
-
-    [s3_api]
-    s3_region = "garage"
-    api_bind_addr = "[::]:3900"
-    root_domain = ".s3.garage.localhost"
-
-    [s3_web]
-    bind_addr = "[::]:3902"
-    root_domain = ".web.garage.localhost"
-    index = "index.html"
-
-    [k2v_api]
-    api_bind_addr = "[::]:3904"
-
-    [admin]
-    api_bind_addr = "[::]:3903"
-    admin_token = "{{ .Data.data.admin_token }}"
-    metrics_token = "{{ .Data.data.metrics_token }}"
-    {{- end }}
+# garage's CLI flags (all also readable as env vars) that point at the files the
+# agent renders. See `garage --help` for the full set.
+garageSecretEnv:
+  GARAGE_RPC_SECRET_FILE: /vault/secrets/rpc_secret
+  GARAGE_ADMIN_TOKEN_FILE: /vault/secrets/admin_token
+  GARAGE_METRICS_TOKEN_FILE: /vault/secrets/metrics_token
 
 image:
   repository: dxflrs/garage

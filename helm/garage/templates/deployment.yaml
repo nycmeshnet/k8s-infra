@@ -19,15 +19,18 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- if .Values.openbao.enabled }}
-        # OpenBao agent injector: render garage.toml from the KV secret into the
-        # shared emptyDir before garage starts, then keep it refreshed.
+        # OpenBao agent injector: render each secret from the KV path into an
+        # ephemeral volume at secretVolumePath before garage starts.
         vault.hashicorp.com/agent-inject: "true"
         vault.hashicorp.com/role: {{ .Values.openbao.role | quote }}
-        vault.hashicorp.com/agent-inject-secret-{{ .Values.openbao.configFile }}: {{ .Values.openbao.secretPath | quote }}
-        vault.hashicorp.com/agent-inject-file-{{ .Values.openbao.configFile }}: {{ .Values.openbao.configFile | quote }}
-        vault.hashicorp.com/agent-inject-perms-{{ .Values.openbao.configFile }}: "0600"
-        vault.hashicorp.com/agent-inject-template-{{ .Values.openbao.configFile }}: |
-          {{- .Values.openbao.configTemplate | nindent 10 }}
+        vault.hashicorp.com/secret-volume-path: {{ .Values.openbao.secretVolumePath | quote }}
+        {{- range $name, $template := .Values.openbao.secrets }}
+        vault.hashicorp.com/agent-inject-secret-{{ $name }}: {{ $.Values.openbao.secretPath | quote }}
+        vault.hashicorp.com/agent-inject-file-{{ $name }}: {{ $name }}
+        vault.hashicorp.com/agent-inject-perms-{{ $name }}: "0600"
+        vault.hashicorp.com/agent-inject-template-{{ $name }}: |
+          {{- $template | nindent 10 }}
+        {{- end }}
         {{- end }}
       labels:
         {{- include "garage.labels" . | nindent 8 }}
@@ -47,20 +50,29 @@ spec:
       containers:
       - name: garage
         image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+        {{- if .Values.openbao.enabled }}
+        # garage picks these up as CLI flags; each file is rendered by the
+        # injected OpenBao agent before the container starts.
+        env:
+          {{- toYaml .Values.garageSecretEnv | nindent 10 }}
+        {{- end }}
         volumeMounts:
         {{- range .Values.garage.pvc }}
         - mountPath: {{ .mount_path }}
           name: {{ .pvc_name }}-vol
         {{- end }}
         - mountPath: /etc/garage.toml
-          name: {{ .Values.openbao.secretVolumeName }}
-          subPath: {{ .Values.openbao.configFile }}
+          subPath: garage.toml
+          name: garage-toml
       volumes:
         {{- range .Values.garage.pvc }}
         - name: {{ .pvc_name }}-vol
           persistentVolumeClaim:
             claimName: {{ .pvc_name }}
         {{- end }}
+        - name: garage-toml
+          configMap:
+            name: garage-config
 
       {{- with .Values.volumes }}
       volumes:

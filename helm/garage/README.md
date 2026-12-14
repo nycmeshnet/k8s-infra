@@ -4,8 +4,9 @@
 
 Garage's secrets live in OpenBao (`bao.mesh.nycmesh.net`), not in git and not in
 Kubernetes Secrets. The OpenBao agent injector already running in the cluster
-(`openbao/openbao-agent-injector`) renders `garage.toml` into an ephemeral
-volume for each pod and mounts it at `/etc/garage.toml`.
+(`openbao/openbao-agent-injector`) renders each secret into an ephemeral volume
+at `/vault/secrets/<name>` before garage starts, and garage reads them through
+its `GARAGE_*_FILE` flags. The non-secret `garage.toml` stays in the chart.
 
 One-time bootstrap (needs an OpenBao token that can write secrets/policies/auth):
 
@@ -38,6 +39,10 @@ Notes:
 - `helm install` fails closed if OpenBao is unreachable or the role/policy is
   wrong: the agent init container errors and the garage container never starts.
   Injection errors are reported on the pod / replicaset (`kubectl describe`).
+- You cannot reference the injector's volume in the manifest — the webhook adds
+  it to the pod at admission time, so `kubectl`/helm validation rejects a
+  volumeMount for a volume that does not exist yet. Mounting config files from
+  the injected volume must go through the injector's own `secret-volume-path`.
 - The sidecar re-renders the file periodically, but garage only reads its config
   at startup. After changing a secret, restart the pod:
   `kubectl -n garage rollout restart statefulset/garage`.
