@@ -34,5 +34,4 @@ steps:
       - bash scripts/woodpecker_configure_kubectl_install_helm.sh
 
       - cd helm
-      - printf '%s' "$SECRETS_YAML" > woodpecker/secrets.yaml
-      - helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/secrets.yaml -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml
+      - helm --namespace woodpecker upgrade --install woodpecker oci://ghcr.io/woodpecker-ci/helm/woodpecker --create-namespace -f woodpecker/values.yaml -f woodpecker/values-${ENV}.yaml

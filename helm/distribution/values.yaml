@@ -3,7 +3,7 @@
 
 image:
   repository: distribution/distribution
-  tag: ""  # defaults to appVersion in Chart.yaml if unset
+  tag: "3"  # defaults to appVersion in Chart.yaml if unset
   pullPolicy: IfNotPresent
 
 nameOverride: ""
@@ -326,7 +326,7 @@ tls:
 # -- PVC for registry data
 persistence:
   enabled: true
-  size: 10Gi
+  size: 25Gi
   storageClass: ""
   # annotation: {}
   # accessMode: ReadWriteOnce

@@ -28,7 +28,7 @@ The following table lists the configurable parameters of the Distribution chart 
 | `service.port` | Kubernetes service port | `5000` |
 | `ingress.enabled` | Enable ingress | `false` |
 | `persistence.enabled` | Enable persistent volume | `true` |
-| `persistence.size` | PVC size | `10Gi` |
+| `persistence.size` | PVC size | `25Gi` |
 | `persistence.storageClass` | PVC storage class | `""` (uses cluster default) |
 | `config` | Registry configuration object | See `values.yaml` |
 | `configOverride` | Raw YAML string override for config | `""` |
