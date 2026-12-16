@@ -1,0 +1,3 @@
+server:
+  env:
+    WOODPECKER_HOST: "https://woodpecker-prod3.nycmesh.net"
