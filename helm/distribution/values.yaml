@@ -60,6 +60,12 @@ config:
     level: info  # debug, info, warn, error, fatal
     fields:
       service: registry
+  # http.addr must be set explicitly: without it the registry binds a random
+  # ephemeral port, so the probes and the Service (5000) get "connection refused".
+  # Keep it in sync with service.port / containerPort.
+  http:
+    addr: ":5000"
+    # secret: "changeme"  # shared secret is needed behind a load balancer
   # accesslog:
   #   disabled: false
   #   terminal:
