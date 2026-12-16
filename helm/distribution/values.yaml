@@ -92,19 +92,24 @@ config:
   #   htpasswd:
   #     realm: basic-realm
   #     path: /etc/registry/auth
-  # storage:
-  #   delete:
-  #     enabled: true
-  #   cache:
-  #     blobdescriptor: inmemory
-  #   maintenance:
-  #     uploadpurging:
-  #       enabled: true
-  #       age: 168h
-  #       interval: 24h
-  #       dryrun: false
-  #   filesystem:
-  #     rootdirectory: /var/lib/registry
+  # The registry refuses to start without a storage driver:
+  #   "no storage configuration provided"
+  # filesystem is backed by the PVC created by this chart; keep rootdirectory
+  # in sync with persistence.mountPath.
+  # For another backend (s3/gcs/azure/...) replace `filesystem` with that driver block.
+  storage:
+    filesystem:
+      rootdirectory: /var/lib/registry
+    cache:
+      blobdescriptor: inmemory
+    delete:
+      enabled: true
+    maintenance:
+      uploadpurging:
+        enabled: true
+        age: 168h
+        interval: 24h
+        dryrun: false
   #   azure:
   #     accountname:
   #     accountkey:
