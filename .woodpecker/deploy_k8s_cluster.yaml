@@ -3,6 +3,8 @@ when:
     branch: main
   - event: manual
     branch: main
+  - event: manual
+    branch: wdn/prod3-prod4
 
 matrix:
   ENV: [prod4]
