@@ -1,3 +1,4 @@
+mesh_proxmox_host             = "10.70.103.21"
 mesh_proxmox_node             = "nycmesh-10-app-02"
 mesh_proxmox_template_image   = "debian-cloud"
 mesh_proxmox_storage_location = "local-lvm"

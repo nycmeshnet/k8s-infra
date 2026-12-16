@@ -11,9 +11,9 @@ steps:
   - name: deploy k8s cluster
     image: debian:trixie-slim
     environment:
-      # Secrets
-      TF_VAR_mesh_proxmox_host:
-        from_secret: nycmesh-10-app-02-mesh_proxmox_host
+      TF_VAR_env_name: ${ENV}
+
+      # Secrets for accessing Proxmox
       TF_VAR_mesh_proxmox_token_id:
         from_secret: nycmesh-10-app-02-mesh_proxmox_token_id
       TF_VAR_mesh_proxmox_token_secret:
@@ -40,12 +40,6 @@ steps:
         from_secret: GARAGE_KEY_ID
       GARAGE_SECRET_KEY:
         from_secret: GARAGE_SECRET_KEY
-
-      # Garage bucket for the Terraform state
-      BUCKET_TF_STATE:
-        from_secret: BUCKET_TF_STATE
-
-      TF_VAR_env_name: ${ENV}
 
       # SSH Keys (generate these and apply them as secrets)
       SSH_PRIVATE_KEY:
