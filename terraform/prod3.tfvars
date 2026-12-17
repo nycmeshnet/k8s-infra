@@ -1,3 +1,4 @@
+mesh_proxmox_host             = "10.70.103.21"
 mesh_proxmox_node             = "nycmesh-10-app-02"
 mesh_proxmox_template_image   = "debian-cloud"
 mesh_proxmox_storage_location = "local-lvm"
@@ -48,9 +49,16 @@ mesh_external_ips = [
   "23.158.16.20",
 ]
 meshdb_fqdn = [
+  "api.pano.nycmesh.net",
   "pano.nycmesh.net",
   "img.nycmesh.net",
+  "woodpecker.nycmesh.net",
+  "keycloak.nycmesh.net",
 ]
 
 internal_apps_fqdn = [
+  "bao.mesh.nycmesh.net",
+  "keycloak-admin.mesh.nycmesh.net",
+  "registry.mesh.nycmesh.net",
+  "oxidized.mesh.nycmesh.net",
 ]

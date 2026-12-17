@@ -8,3 +8,9 @@ spec:
     additionalArguments:
       - "--entryPoints.web.proxyProtocol.trustedIPs={{ TRAEFIK_TRUSTED_IPs }}"
       - "--entryPoints.web.forwardedHeaders.trustedIPs={{ TRAEFIK_TRUSTED_IPs }}"
+    # Configure odic middleware
+    experimental:
+      plugins:
+        traefik-oidc-auth:
+          moduleName: "github.com/sevensolutions/traefik-oidc-auth"
+          version: "v0.24.0"
