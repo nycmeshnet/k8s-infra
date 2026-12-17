@@ -198,20 +198,15 @@ service:
   # externalTrafficPolicy: ""
 
 ingress:
-  enabled: false
+  enabled: true
   className: ""
   annotations: {}
-  #   nginx.ingress.kubernetes.io/proxy-body-size: "0"
-  #   nginx.ingress.kubernetes.io/ssl-redirect: "true"
   hosts:
-    - host: registry.example.com
+    - host: registry.mesh.nycmesh.net
       paths:
         - path: /
           pathType: Prefix
   tls: []
-  #  - secretName: registry-tls
-  #    hosts:
-  #      - registry.example.com
 
 resources:
   requests:
