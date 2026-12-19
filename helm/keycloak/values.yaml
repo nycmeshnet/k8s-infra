@@ -44,7 +44,7 @@ statefulsets:
 - name: keycloak
   #serviceName: keycloak-discovery
   replicas: 2
-  image: quay.io/keycloak/keycloak:26.5.2
+  image: quay.io/keycloak/keycloak:26.8
   args: ["start", "--hostname", "https://keycloak.nycmesh.net", "--hostname-admin", "https://keycloak-admin.mesh.nycmesh.net"]
   secretRef: keycloak-secrets
   ports:
