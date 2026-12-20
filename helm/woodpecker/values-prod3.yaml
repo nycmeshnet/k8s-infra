@@ -1,3 +1,13 @@
 server:
   env:
-    WOODPECKER_HOST: "https://woodpecker-prod3.nycmesh.net"
+    WOODPECKER_HOST: "https://woodpecker.nycmesh.net"
+
+  ingress:
+    enabled: true
+    annotations: {}
+    ingressClassName: "traefik"
+    hosts:
+      - host: woodpecker.nycmesh.net
+        paths:
+          - path: /
+            pathType: Prefix

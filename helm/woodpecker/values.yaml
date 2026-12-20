@@ -158,16 +158,6 @@ server:
     clusterIP: ""
     loadBalancerIP: ""
 
-  ingress:
-    enabled: true
-    annotations: {}
-    ingressClassName: "traefik"
-    hosts:
-      - host: woodpecker.nycmesh.net
-        paths:
-          - path: /
-            pathType: Prefix
-
   resources: {}
   nodeSelector: {}
   tolerations: []
