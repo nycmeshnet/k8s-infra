@@ -62,4 +62,5 @@ internal_apps_fqdn = [
   "keycloak-admin.mesh.nycmesh.net",
   "registry.mesh.nycmesh.net",
   "oxidized.mesh.nycmesh.net",
+  "building.mesh.nycmesh.net",
 ]
