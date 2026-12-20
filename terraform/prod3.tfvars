@@ -54,6 +54,7 @@ meshdb_fqdn = [
   "img.nycmesh.net",
   "woodpecker.nycmesh.net",
   "keycloak.nycmesh.net",
+  "map.nycmesh.net",
 ]
 
 internal_apps_fqdn = [
