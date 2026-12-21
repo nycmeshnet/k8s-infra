@@ -19,16 +19,16 @@ steps:
     image: debian:trixie-slim
     environment:
       SECRETS_YAML:
-        from_secret: woodpecker-secrets-yaml-prod3
+        from_secret: woodpecker-secrets-yaml-$ENV
 
       # To allow the agent to log into kube and deploy.
       WOODPECKER_KEYCLOAK_CLIENT_SECRET:
         from_secret: WOODPECKER_KEYCLOAK_CLIENT_SECRET
 
       KUBE_MGR_IP:
-        from_secret: PROD4_MGR_IP
+        from_secret: ${ENV^^}_MGR_IP
       KUBE_CLUSTER_CA_DATA:
-        from_secret: PROD4_CLUSTER_CA_DATA
+        from_secret: ${ENV^^}_CLUSTER_CA_DATA
     commands:
       # Install helm, kubectl, kubelogin-oidc, and configure kube auth
       - bash scripts/woodpecker_configure_kubectl_install_helm.sh
