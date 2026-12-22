@@ -43,3 +43,5 @@ data/
 
 # vscode workspace files
 *.code-workspace
+
+**/secrets*.yaml
