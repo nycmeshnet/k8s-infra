@@ -165,16 +165,15 @@ server:
   dnsConfig: {}
   topologySpreadConstraints: []
 
-  probes:
-    liveness:
-      timeoutSeconds: 10
-      periodSeconds: 10
-      successThreshold: 1
-      failureThreshold: 3
-    readiness:
-      timeoutSeconds: 10
-      periodSeconds: 10
-      successThreshold: 1
-      failureThreshold: 3
+  livenessProbe:
+    timeoutSeconds: 10
+    periodSeconds: 10
+    successThreshold: 1
+    failureThreshold: 3
+  readinessProbe:
+    timeoutSeconds: 10
+    periodSeconds: 10
+    successThreshold: 1
+    failureThreshold: 3
 
 additionalObjects: []
