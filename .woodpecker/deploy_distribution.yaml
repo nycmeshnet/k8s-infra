@@ -1,7 +1,5 @@
 when:
-  - event: push
-    branch: [main, wdn/helm]
-  - event: manual
+  - event: [push, manual]
     branch: [main, wdn/helm]
   - instance: woodpecker.nycmesh.net
 

@@ -1,11 +1,13 @@
 when:
-  - event: push
-    branch: main
-  - event: manual
+  - event: [push, manual]
+    branch: [main, wdn/helm]
   - instance: woodpecker.nycmesh.net
+    ENV: prod4
+  - instance: woodpecker-prod4.nycmesh.net
+    ENV: prod3
 
 matrix:
-  ENV: [prod4]
+  ENV: [prod3, prod4]
 
 steps:
   - name: deploy k8s cluster

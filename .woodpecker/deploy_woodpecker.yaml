@@ -1,12 +1,6 @@
 when:
-  - event: push
-    branch: main
-  - event: manual
-    branch: main
-  - event: push
-    branch: wdn/helm
-  - event: manual
-    branch: wdn/helm
+  - event: [push, manual]
+    branch: [main, wdn/helm]
   # We want one instance to deploy the other instance and vice versa
   - instance: woodpecker.nycmesh.net
     ENV: prod4

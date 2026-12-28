@@ -1,12 +1,6 @@
 when:
-  - event: push
-    branch: main
-  - event: manual
-    branch: main
-  - event: push
-    branch: wdn/helm
-  - event: manual
-    branch: wdn/helm
+  - event: [push, manual]
+    branch: [main, wdn/helm]
   - instance: woodpecker.nycmesh.net
 
 matrix:
