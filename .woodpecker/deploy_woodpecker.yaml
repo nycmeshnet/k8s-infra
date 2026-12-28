@@ -7,6 +7,11 @@ when:
     branch: wdn/helm
   - event: manual
     branch: wdn/helm
+  # We want one instance to deploy the other instance and vice versa
+  - instance: woodpecker.nycmesh.net
+    ENV: prod4
+  - instance: woodpecker-prod4.nycmesh.net
+    ENV: prod3
 
 matrix:
   ENV: [prod4]

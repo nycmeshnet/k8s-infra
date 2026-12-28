@@ -3,6 +3,7 @@ when:
     branch: [main, wdn/helm]
   - event: manual
     branch: [main, wdn/helm]
+  - instance: woodpecker.nycmesh.net
 
 matrix:
   ENV: [prod3]
