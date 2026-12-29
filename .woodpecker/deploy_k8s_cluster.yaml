@@ -2,9 +2,9 @@ when:
   - event: [push, manual]
     branch: [main, wdn/helm]
   - instance: woodpecker.nycmesh.net
-    ENV: prod4
+    evaluate: 'ENV == "prod4"'
   - instance: woodpecker-prod4.nycmesh.net
-    ENV: prod3
+    evaluate: 'ENV == "prod3"'
 
 matrix:
   ENV: [prod3, prod4]

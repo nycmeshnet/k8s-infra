@@ -3,9 +3,9 @@ when:
     branch: [main, wdn/helm]
   # We want one instance to deploy the other instance and vice versa
   - instance: woodpecker.nycmesh.net
-    ENV: prod4
+    evaluate: 'ENV == "prod4"'
   - instance: woodpecker-prod4.nycmesh.net
-    ENV: prod3
+    evaluate: 'ENV == "prod3"'
 
 matrix:
   ENV: [prod4]
