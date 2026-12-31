@@ -1,15 +1,25 @@
 collections:
-  - name: k3s.orchestration
-    source: git+https://github.com/k3s-io/k3s-ansible.git
+  # k3s.orchestration
+  - name: git+https://github.com/k3s-io/k3s-ansible.git
     type: git
     version: 99fa632acb713758c8ee376e2a6cc9d03404914c
-  - name: datadog.dd
-    version: 5.8.0
-  - name: cloud.terraform
-    version: 3.0.0
-  - name: ansible.posix
-    version: 2.1.0
-  - name: nycmesh.common
-    source: git+https://github.com/nycmeshnet/nycmesh-ansible.git
+  # datadog.dd 5.8.0
+  - name: git+https://github.com/ansible-collections/Datadog.git
+    type: git
+    version: d14954a082ab9c274c4f71021a82cd0e8f7ead19
+  # cloud.terraform 3.0.0
+  - name: git+https://github.com/ansible-collections/cloud.terraform.git
+    type: git
+    version: 224fadc51094c96af261f8471827aa780640f38d
+  # ansible.posix 2.1.0
+  - name: git+https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e54b8bf68f583f2324861a8cb113d4f1bb20f3de
+  # community.general 10.7.0 (k3s dependency; matches ansible 11.6.0)
+  - name: git+https://github.com/ansible-collections/community.general.git
+    type: git
+    version: 207ea056a76703f07d3e6f2dffad2feeb4d5d25a
+  # nycmesh.common main (NYC Mesh common roles)
+  - name: git+https://github.com/nycmeshnet/nycmesh-ansible.git
     type: git
     version: main

@@ -26,7 +26,7 @@ jobs:
         working-directory: ./terraform/
 
       - name: Setup ansible
-        run: pip install --require-hashes -r ansible/requirements.txt && export PATH="$HOME/.local/bin:$PATH" && ansible-galaxy collection install --force -r ansible/roles/requirements.yml
+        run: pip install --require-hashes -r ansible/requirements.txt && export PATH="$HOME/.local/bin:$PATH" && ansible-galaxy collection install --force --no-deps -r ansible/roles/requirements.yml
 
       - name: Run Checkov action
         id: checkov
@@ -47,7 +47,7 @@ jobs:
       - name: Run ansible-lint
         uses: ansible/ansible-lint@5fac056c45595896c973fbde871f01f6cb14d74c # v25
         with:
-          args: ""
+          args: "--offline"
           setup_python: "true"
           working_directory: "./ansible/"
           requirements_file: ""
