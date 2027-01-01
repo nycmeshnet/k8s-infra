@@ -15,10 +15,6 @@ steps:
   - name: deploy k8s cluster
     image: debian:trixie-slim
     environment:
-      # Secrets
-      #TF_VAR_mesh_proxmox_host:
-      #  from_secret: nycmesh-10-app-02-mesh_proxmox_host
-
       #  XXX: This is a bit spooky. I guess technically if it's app 10, it's
       #  fine (it'll work for prod3 and prod4), but like I really need to figure
       #  out how to parameterize this.

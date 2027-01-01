@@ -41,7 +41,7 @@ jobs:
           python-version: '3.11'
       
       - name: Setup ansible
-        run: pip install --require-hashes -r ansible/requirements.txt && export PATH="$HOME/.local/bin:$PATH" && ansible-galaxy collection install --force -r ansible/roles/requirements.yml
+        run: pip install --require-hashes -r ansible/requirements.txt && export PATH="$HOME/.local/bin:$PATH" && ansible-galaxy collection install --force --no-deps -r ansible/roles/requirements.yml
 
       - name: Setup Terraform with specified version on the runner
         uses: hashicorp/setup-terraform@5e8dbf3c6d9deaf4193ca7a8fb23f2ac83bb6c85 # @v4.0.0
@@ -75,12 +75,13 @@ jobs:
           # Ubuntu 26.04's AppArmor profile only lets wg read files under /etc/wireguard
           sudo install -d -m 700 /etc/wireguard
           sudo install -m 600 /dev/null /etc/wireguard/privatekey
-          echo "${{ secrets.WIREGUARD_PRIVATE_KEY }}" | sudo tee /etc/wireguard/privatekey > /dev/null          sudo ip link add dev wg0 type wireguard
+          echo "${{ secrets.WIREGUARD_PRIVATE_KEY }}" | sudo tee /etc/wireguard/privatekey > /dev/null
+          sudo ip link add dev wg0 type wireguard
           sudo ip address add dev wg0 ${{ secrets.WIREGUARD_OVERLAY_NETWORK_IP }} peer ${{ secrets.WIREGUARD_PEER }}
           sudo wg set wg0 listen-port 48123 private-key /etc/wireguard/privatekey peer ${{ secrets.WIREGUARD_PEER_PUBLIC_KEY }} allowed-ips 0.0.0.0/0 endpoint ${{ secrets.WIREGUARD_ENDPOINT }}
           sudo ip link set up dev wg0
-          rm privatekey
-      
+          sudo rm /etc/wireguard/privatekey
+
       - name: Terraform Apply
         run: |
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > mesh_cluster/mesh${{ vars.ENV_NAME }}
